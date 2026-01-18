@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: cloudretail
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: always  # Keeps DB alive
+
+  user_service:
+    build: ./user_service
+    ports: ["8001:8000"]
+    depends_on: [db]
+    environment:
+      - DATABASE_URL=postgresql://admin:password@db:5432/cloudretail
+    restart: always  # <--- CRITICAL FIX
+
+  product_service:
+    build: ./product_service
+    ports: ["8002:8000"]
+    depends_on: [db]
+    environment:
+      - DATABASE_URL=postgresql://admin:password@db:5432/cloudretail
+    restart: always
+
+  order_service:
+    build: ./order_service
+    ports: ["8003:8000"]
+    depends_on: [db]
+    environment:
+      - DATABASE_URL=postgresql://admin:password@db:5432/cloudretail
+    restart: always
+
+  frontend_app:
+    build: ./frontend_app
+    ports: ["5000:5000"]
+    depends_on: [user_service, product_service, order_service]
+    restart: always
+
+volumes:
+  pgdata:
